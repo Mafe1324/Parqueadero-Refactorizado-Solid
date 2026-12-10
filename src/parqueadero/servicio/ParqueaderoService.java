@@ -1,6 +1,5 @@
 package parqueadero.servicio;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Bicicleta;
@@ -17,6 +16,7 @@ public class ParqueaderoService {
     private RepositorioMemoria repositorio = new RepositorioMemoria();
     private NotificadorCorreo notificador = new NotificadorCorreo();
     private ImpresoraTiquetes impresora = new ImpresoraTiquetes();
+    private CalculadoraTarifa calculadora = new CalculadoraTarifa();
 
     private double totalEfectivo = 0;
     private double totalTarjeta = 0;
@@ -72,22 +72,8 @@ public class ParqueaderoService {
             return;
         }
 
-        long minutos = Duration.between(registro.horaEntrada, hora).toMinutes();
-        long horas = minutos / 60;
-        if (minutos % 60 != 0) {
-            horas = horas + 1;
-        }
-
-        double valor;
-        if (registro.tipo.equals("CARRO")) {
-            valor = horas * 4000;
-        } else if (registro.tipo.equals("MOTO")) {
-            valor = horas * 2000;
-        } else if (registro.tipo.equals("BICICLETA")) {
-            valor = horas * 500;
-        } else {
-            valor = 0;
-        }
+        long horas = calculadora.calcularHoras(registro.horaEntrada, hora);
+        double valor = calculadora.calcularValorBase(registro.tipo, horas);
 
         if (registro.cliente.isEstudiante()) {
             valor = valor - (valor * 0.10);
