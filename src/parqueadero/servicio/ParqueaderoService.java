@@ -2,7 +2,6 @@ package parqueadero.servicio;
 
 import java.time.LocalDateTime;
 import parqueadero.impresion.ImpresoraTiquetes;
-import parqueadero.modelo.Bicicleta;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
@@ -23,12 +22,7 @@ public class ParqueaderoService {
     private int consecutivoNequi = 1000;
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
-        String identificador;
-        if (vehiculo instanceof Bicicleta) {
-            identificador = ((Bicicleta) vehiculo).getCodigoFicha();
-        } else {
-            identificador = vehiculo.getPlaca();
-        }
+        String identificador = vehiculo.getIdentificador();
 
         int cupos;
         switch (vehiculo.getTipo()) {
