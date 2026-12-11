@@ -8,6 +8,10 @@ import parqueadero.modelo.Cliente;
 import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Moto;
 import parqueadero.modelo.TipoVehiculo;
+import parqueadero.pago.Efectivo;
+import parqueadero.pago.MedioPago;
+import parqueadero.pago.Nequi;
+import parqueadero.pago.Tarjeta;
 import parqueadero.roles.Administrador;
 import parqueadero.roles.Taquillero;
 import parqueadero.servicio.ParqueaderoService;
@@ -18,7 +22,11 @@ public class Main {
         TipoVehiculo carro = new TipoVehiculo("CARRO", "Carros", 4000, 2);
         TipoVehiculo moto = new TipoVehiculo("MOTO", "Motos", 2000, 3);
         TipoVehiculo bicicleta = new TipoVehiculo("BICICLETA", "Bicicletas", 500, 5);
-        ParqueaderoService servicio = new ParqueaderoService(List.of(carro, moto, bicicleta));
+        
+        ParqueaderoService servicio = new ParqueaderoService(
+        List.of(carro, moto, bicicleta),
+        List.<MedioPago>of(new Efectivo(), new Tarjeta(), new Nequi()));
+        
         Taquillero taquillero = new Taquillero("Pedro", servicio);
         Administrador administrador = new Administrador("Laura", servicio);
         

@@ -8,6 +8,7 @@ import parqueadero.modelo.Registro;
 import parqueadero.modelo.TipoVehiculo;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.pago.MedioPago;
 import parqueadero.repositorio.RepositorioMemoria;
 
 public class ParqueaderoService {
@@ -16,24 +17,24 @@ public class ParqueaderoService {
     private NotificadorCorreo notificador = new NotificadorCorreo();
     private ImpresoraTiquetes impresora = new ImpresoraTiquetes();
     private CalculadoraTarifa calculadora = new CalculadoraTarifa();
-    private Caja caja = new Caja();
+    private Caja caja;
     private ReporteMensual reporte;
+    private List<MedioPago> medios;
 
-    public ParqueaderoService(List<TipoVehiculo> tipos) {
+    public ParqueaderoService(List<TipoVehiculo> tipos, List<MedioPago> medios) {
         this.reporte = new ReporteMensual(tipos);
+        this.caja = new Caja(medios);
+        this.medios = medios;
     }
-
-    private int consecutivoNequi = 1000;
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
         String identificador = vehiculo.getIdentificador();
-
         int cupos = vehiculo.getTipoVehiculo().getCupos();
 
         if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {
             System.out.println("No hay cupo para " + vehiculo.getTipo() + " (" + identificador + ")");
             System.out.println();
-            return; 
+            return;
         }
 
         Registro registro = new Registro();
@@ -56,36 +57,25 @@ public class ParqueaderoService {
             return;
         }
 
+        MedioPago medio = buscarMedio(medioPago);
+        if (medio == null) {
+            System.out.println("Medio de pago no valido: " + medioPago);
+            System.out.println();
+            return;
+        }
+
         long horas = calculadora.calcularHoras(registro.horaEntrada, hora);
         double valor = calculadora.calcularValorBase(registro.tipoVehiculo, horas);
-
-       valor = registro.cliente.calcularValor(valor);
-
-        String referencia = "";
-        switch (medioPago) {
-            case "EFECTIVO":
-                caja.sumarEfectivo(valor);
-                break;
-            case "TARJETA":
-                valor = valor + (valor * 0.03);
-                caja.sumarTarjeta(valor);
-                break;
-            case "NEQUI":
-                consecutivoNequi++;
-                referencia = "NEQUI-" + consecutivoNequi;
-                caja.sumarNequi(valor);
-                break;
-            default:
-                System.out.println("Medio de pago no valido: " + medioPago);
-                System.out.println();
-                return;
-        }
+        valor = registro.cliente.calcularValor(valor);
+        valor = medio.aplicarRecargo(valor);
+        String referencia = medio.generarReferencia();
+        caja.sumar(medio, valor);
 
         registro.cliente.pagar(valor);
 
         registro.horaSalida = hora;
-        registro.valor = valor; 
-        registro.medioPago = medioPago;
+        registro.valor = valor;
+        registro.medioPago = medio.getNombre();
         registro.activo = false;
 
         String textoValor = registro.cliente.describirValor(valor);
@@ -96,6 +86,15 @@ public class ParqueaderoService {
                     "Su vehiculo " + registro.identificador + " salio a las " + hora.toLocalTime() + ".");
         }
         System.out.println();
+    }
+
+    private MedioPago buscarMedio(String nombre) {
+        for (MedioPago medio : medios) {
+            if (medio.getNombre().equals(nombre)) {
+                return medio;
+            }
+        }
+        return null;
     }
 
     public void cerrarCaja() {

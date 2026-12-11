@@ -1,36 +1,37 @@
 package parqueadero.servicio;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import parqueadero.pago.MedioPago;
 import parqueadero.util.FormatoMoneda;
 
 public class Caja {
 
-    private double totalEfectivo = 0;
-    private double totalTarjeta = 0;
-    private double totalNequi = 0;
+    private Map<MedioPago, Double> totales = new LinkedHashMap<>();
 
-    public void sumarEfectivo(double valor) {
-        totalEfectivo = totalEfectivo + valor;
+    public Caja(List<MedioPago> medios) {
+        for (MedioPago medio : medios) {
+            totales.put(medio, 0.0);
+        }
     }
 
-    public void sumarTarjeta(double valor) {
-        totalTarjeta = totalTarjeta + valor;
-    }
-
-    public void sumarNequi(double valor) {
-        totalNequi = totalNequi + valor;
+    public void sumar(MedioPago medio, double valor) {
+        totales.put(medio, totales.get(medio) + valor);
     }
 
     public void cerrar() {
-        double total = totalEfectivo + totalTarjeta + totalNequi;
+        double total = 0;
         System.out.println("======= CIERRE DE CAJA =======");
-        System.out.println("Efectivo: " + FormatoMoneda.formatear(totalEfectivo));
-        System.out.println("Tarjeta:  " + FormatoMoneda.formatear(totalTarjeta));
-        System.out.println("Nequi:    " + FormatoMoneda.formatear(totalNequi));
+        for (Map.Entry<MedioPago, Double> entrada : totales.entrySet()) {
+            String nombre = entrada.getKey().getNombre();
+            String etiqueta = nombre.charAt(0) + nombre.substring(1).toLowerCase() + ":";
+            System.out.println(String.format("%-9s ", etiqueta) + FormatoMoneda.formatear(entrada.getValue()));
+            total = total + entrada.getValue();
+            entrada.setValue(0.0);
+        }
         System.out.println("Total:    " + FormatoMoneda.formatear(total));
         System.out.println("==============================");
         System.out.println();
-        totalEfectivo = 0;
-        totalTarjeta = 0;
-        totalNequi = 0;
     }
 }
