@@ -5,28 +5,36 @@ import java.util.List;
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Registro;
-import parqueadero.modelo.TipoVehiculo;
 import parqueadero.modelo.Vehiculo;
-import parqueadero.notificacion.NotificadorCorreo;
+import parqueadero.notificacion.Notificador;
 import parqueadero.pago.MedioPago;
-import parqueadero.repositorio.RepositorioMemoria;
+import parqueadero.repositorio.RepositorioRegistros;
+import parqueadero.roles.OperacionesAdministracion;
+import parqueadero.roles.OperacionesTaquilla;
 
-public class ParqueaderoService {
+public class ParqueaderoService implements OperacionesTaquilla, OperacionesAdministracion {
 
-    private RepositorioMemoria repositorio = new RepositorioMemoria();
-    private NotificadorCorreo notificador = new NotificadorCorreo();
-    private ImpresoraTiquetes impresora = new ImpresoraTiquetes();
-    private CalculadoraTarifa calculadora = new CalculadoraTarifa();
+    private RepositorioRegistros repositorio;
+    private Notificador notificador;
+    private ImpresoraTiquetes impresora;
+    private CalculadoraTarifa calculadora;
     private Caja caja;
     private ReporteMensual reporte;
     private List<MedioPago> medios;
 
-    public ParqueaderoService(List<TipoVehiculo> tipos, List<MedioPago> medios) {
-        this.reporte = new ReporteMensual(tipos);
-        this.caja = new Caja(medios);
+    public ParqueaderoService(RepositorioRegistros repositorio, Notificador notificador,
+            ImpresoraTiquetes impresora, CalculadoraTarifa calculadora,
+            Caja caja, ReporteMensual reporte, List<MedioPago> medios) {
+        this.repositorio = repositorio;
+        this.notificador = notificador;
+        this.impresora = impresora;
+        this.calculadora = calculadora;
+        this.caja = caja;
+        this.reporte = reporte;
         this.medios = medios;
     }
 
+    @Override
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
         String identificador = vehiculo.getIdentificador();
         int cupos = vehiculo.getTipoVehiculo().getCupos();
@@ -49,6 +57,7 @@ public class ParqueaderoService {
         impresora.imprimirEntrada(registro);
     }
 
+    @Override
     public void registrarSalida(String identificador, LocalDateTime hora, String medioPago) {
         Registro registro = repositorio.buscarActivo(identificador);
         if (registro == null) {
@@ -97,14 +106,17 @@ public class ParqueaderoService {
         return null;
     }
 
+    @Override
     public void cerrarCaja() {
         caja.cerrar();
     }
 
+    @Override
     public void generarReporteMensual() {
         reporte.generar(repositorio.listar());
     }
 
+    @Override
     public void enviarCorreoPromocional(String mensaje) {
         for (Registro r : repositorio.listar()) {
             if (r.cliente.getCorreo() != null) {
