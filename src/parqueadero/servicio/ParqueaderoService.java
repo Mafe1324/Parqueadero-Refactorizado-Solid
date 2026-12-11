@@ -17,10 +17,9 @@ public class ParqueaderoService {
     private NotificadorCorreo notificador = new NotificadorCorreo();
     private ImpresoraTiquetes impresora = new ImpresoraTiquetes();
     private CalculadoraTarifa calculadora = new CalculadoraTarifa();
+    private Caja caja = new Caja();
+    private ReporteMensual reporte = new ReporteMensual();
 
-    private double totalEfectivo = 0;
-    private double totalTarjeta = 0;
-    private double totalNequi = 0;
     private int consecutivoNequi = 1000;
 
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
@@ -86,16 +85,16 @@ public class ParqueaderoService {
         String referencia = "";
         switch (medioPago) {
             case "EFECTIVO":
-                totalEfectivo = totalEfectivo + valor;
+                caja.sumarEfectivo(valor);
                 break;
             case "TARJETA":
                 valor = valor + (valor * 0.03);
-                totalTarjeta = totalTarjeta + valor;
+                caja.sumarTarjeta(valor);
                 break;
             case "NEQUI":
                 consecutivoNequi++;
                 referencia = "NEQUI-" + consecutivoNequi;
-                totalNequi = totalNequi + valor;
+                caja.sumarNequi(valor);
                 break;
             default:
                 System.out.println("Medio de pago no valido: " + medioPago);
@@ -128,43 +127,11 @@ public class ParqueaderoService {
     }
 
     public void cerrarCaja() {
-        double total = totalEfectivo + totalTarjeta + totalNequi;
-        System.out.println("======= CIERRE DE CAJA =======");
-        System.out.println("Efectivo: " + FormatoMoneda.formatear(totalEfectivo));
-        System.out.println("Tarjeta:  " + FormatoMoneda.formatear(totalTarjeta));
-        System.out.println("Nequi:    " + FormatoMoneda.formatear(totalNequi));
-        System.out.println("Total:    " + FormatoMoneda.formatear(total));
-        System.out.println("==============================");
-        System.out.println();
-        totalEfectivo = 0;
-        totalTarjeta = 0;
-        totalNequi = 0;
+        caja.cerrar();
     }
 
     public void generarReporteMensual() {
-        int carros = 0;
-        int motos = 0;
-        int bicicletas = 0;
-        double ingresos = 0;
-        for (Registro r : repositorio.listar()) {
-            if (r.tipo.equals("CARRO")) {
-                carros++;
-            } else if (r.tipo.equals("MOTO")) {
-                motos++;
-            } else if (r.tipo.equals("BICICLETA")) {
-                bicicletas++;
-            }
-            if (!r.activo) {
-                ingresos = ingresos + r.valor;
-            }
-        }
-        System.out.println("====== REPORTE MENSUAL =======");
-        System.out.println("Carros:     " + carros);
-        System.out.println("Motos:      " + motos);
-        System.out.println("Bicicletas: " + bicicletas);
-        System.out.println("Ingresos:   " + FormatoMoneda.formatear(ingresos));
-        System.out.println("==============================");
-        System.out.println();
+        reporte.generar(repositorio.listar());
     }
 
     public void enviarCorreoPromocional(String mensaje) {
