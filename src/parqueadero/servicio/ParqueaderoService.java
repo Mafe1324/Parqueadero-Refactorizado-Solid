@@ -22,31 +22,18 @@ public class ParqueaderoService {
     public void registrarEntrada(Vehiculo vehiculo, Cliente cliente, LocalDateTime hora) {
         String identificador = vehiculo.getIdentificador();
 
-        int cupos;
-        switch (vehiculo.getTipo()) {
-            case "CARRO":
-                cupos = 2;
-                break;
-            case "MOTO":
-                cupos = 3;
-                break;
-            case "BICICLETA":
-                cupos = 5;
-                break;
-            default:
-                System.out.println("Tipo de vehiculo no soportado: " + vehiculo.getTipo());
-                return;
-        }
+        int cupos = vehiculo.getTipoVehiculo().getCupos();
 
         if (repositorio.contarActivosPorTipo(vehiculo.getTipo()) >= cupos) {
             System.out.println("No hay cupo para " + vehiculo.getTipo() + " (" + identificador + ")");
             System.out.println();
-            return;
+            return; 
         }
 
         Registro registro = new Registro();
         registro.identificador = identificador;
         registro.tipo = vehiculo.getTipo();
+        registro.tipoVehiculo = vehiculo.getTipoVehiculo();
         registro.cliente = cliente;
         registro.horaEntrada = hora;
         registro.activo = true;
@@ -64,7 +51,7 @@ public class ParqueaderoService {
         }
 
         long horas = calculadora.calcularHoras(registro.horaEntrada, hora);
-        double valor = calculadora.calcularValorBase(registro.tipo, horas);
+        double valor = calculadora.calcularValorBase(registro.tipoVehiculo, horas);
 
        valor = registro.cliente.calcularValor(valor);
 
