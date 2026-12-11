@@ -3,12 +3,10 @@ package parqueadero.servicio;
 import java.time.LocalDateTime;
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Cliente;
-import parqueadero.modelo.ClienteMensualidad;
 import parqueadero.modelo.Registro;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.repositorio.RepositorioMemoria;
-import parqueadero.util.FormatoMoneda;
 
 public class ParqueaderoService {
 
@@ -68,13 +66,7 @@ public class ParqueaderoService {
         long horas = calculadora.calcularHoras(registro.horaEntrada, hora);
         double valor = calculadora.calcularValorBase(registro.tipo, horas);
 
-        if (registro.cliente.isEstudiante()) {
-            valor = valor - (valor * 0.10);
-        }
-
-        if (registro.cliente instanceof ClienteMensualidad) {
-            valor = 0;
-        }
+       valor = registro.cliente.calcularValor(valor);
 
         String referencia = "";
         switch (medioPago) {
@@ -96,21 +88,14 @@ public class ParqueaderoService {
                 return;
         }
 
-        if (!(registro.cliente instanceof ClienteMensualidad)) {
-            registro.cliente.pagar(valor);
-        }
+        registro.cliente.pagar(valor);
 
         registro.horaSalida = hora;
-        registro.valor = valor;
+        registro.valor = valor; 
         registro.medioPago = medioPago;
         registro.activo = false;
 
-        String textoValor;
-        if (registro.cliente instanceof ClienteMensualidad) {
-            textoValor = "Mensualidad";
-        } else {
-             textoValor = FormatoMoneda.formatear(valor);
-        }
+        String textoValor = registro.cliente.describirValor(valor);
         impresora.imprimirSalida(registro, hora, horas, textoValor, referencia);
 
         if (registro.cliente.getCorreo() != null) {
