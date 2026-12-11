@@ -1,9 +1,11 @@
 package parqueadero.servicio;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import parqueadero.impresion.ImpresoraTiquetes;
 import parqueadero.modelo.Cliente;
 import parqueadero.modelo.Registro;
+import parqueadero.modelo.TipoVehiculo;
 import parqueadero.modelo.Vehiculo;
 import parqueadero.notificacion.NotificadorCorreo;
 import parqueadero.repositorio.RepositorioMemoria;
@@ -15,7 +17,11 @@ public class ParqueaderoService {
     private ImpresoraTiquetes impresora = new ImpresoraTiquetes();
     private CalculadoraTarifa calculadora = new CalculadoraTarifa();
     private Caja caja = new Caja();
-    private ReporteMensual reporte = new ReporteMensual();
+    private ReporteMensual reporte;
+
+    public ParqueaderoService(List<TipoVehiculo> tipos) {
+        this.reporte = new ReporteMensual(tipos);
+    }
 
     private int consecutivoNequi = 1000;
 
